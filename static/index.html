@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#efeae2">
+  <title>Chat Room</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="home" class="screen">
+    <div class="card">
+      <p class="eyebrow">Real-time chat</p>
+      <h1>Chat Room</h1>
+      <p class="lede">Create a room, share the 6-digit code, and talk live.</p>
+      <div class="stack">
+        <button id="create-btn" class="btn primary" type="button">Create Room</button>
+        <button id="join-btn" class="btn secondary" type="button">Join Room</button>
+      </div>
+      <p id="home-error" class="error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <section id="create" class="screen" hidden>
+    <div class="card">
+      <button id="create-back" class="text-btn" type="button">Back</button>
+      <h1>Your room</h1>
+      <p class="lede">Send this code to the other person.</p>
+      <p id="create-code" class="code" aria-live="polite">------</p>
+      <button id="create-copy" class="btn secondary" type="button">Copy</button>
+      <form id="create-form" class="stack">
+        <label>
+          Your name
+          <input id="create-name" name="name" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
+        </label>
+        <p id="create-error" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Start chatting</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="join" class="screen" hidden>
+    <div class="card">
+      <button id="join-back" class="text-btn" type="button">Back</button>
+      <h1>Join a room</h1>
+      <p class="lede">Enter the code you were given, and your name.</p>
+      <form id="join-form" class="stack">
+        <label>
+          Room code
+          <input id="join-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        </label>
+        <label>
+          Your name
+          <input id="join-name" name="name" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
+        </label>
+        <p id="join-error" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Join room</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="chat" class="chat" hidden>
+    <header class="chat-bar">
+      <button id="leave-btn" class="btn secondary small" type="button">Leave</button>
+      <div class="code-row">
+        <p class="room-label">Room <strong id="chat-code"></strong></p>
+        <button id="chat-copy" class="btn secondary small" type="button">Copy</button>
+      </div>
+    </header>
+    <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <form id="send-form" class="composer">
+      <input id="message-input" maxlength="500" placeholder="Write a message" autocomplete="off" enterkeyhint="send" required>
+      <button class="btn primary small" type="submit">Send</button>
+    </form>
+  </section>
+
+  <noscript>This chat needs JavaScript turned on.</noscript>
+  <script src="/app.js"></script>
+</body>
+</html>
