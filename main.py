@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 NAME_LIMIT = 20
-MESSAGE_LIMIT = 500
+# A 10MB photo becomes about 14MB once it is encrypted. Refuse anything bigger.
+MAX_SECRET = 15 * 1024 * 1024
 BASE_DIR = Path(__file__).resolve().parent
 
 
@@ -26,14 +27,6 @@ def clean_name(raw: str) -> str:
         return ""
     kept = [ch for ch in raw if ch.isprintable()]
     return " ".join("".join(kept).split())[:NAME_LIMIT]
-
-
-def clean_message(raw: str) -> str:
-    """Keep a short, printable message. Blank text becomes an empty string."""
-    if not isinstance(raw, str):
-        return ""
-    kept = [ch for ch in raw if ch == "\n" or ch.isprintable()]
-    return "".join(kept).strip()[:MESSAGE_LIMIT]
 
 
 def now_iso() -> str:
@@ -67,18 +60,24 @@ class ConnectionManager:
         if code not in self.rooms:
             await websocket.close(code=4004)
             return False
-        self.rooms[code].append({"ws": websocket, "name": name})
+        self.rooms[code].append({"ws": websocket, "name": name, "leave": False})
         return True
 
-    def disconnect(self, code: str, websocket: WebSocket) -> Optional[str]:
+    def mark_leave(self, code: str, websocket: WebSocket) -> None:
+        for user in self.rooms.get(code, []):
+            if user["ws"] is websocket:
+                user["leave"] = True
+                return
+
+    def disconnect(self, code: str, websocket: WebSocket) -> Optional[dict]:
         users = self.rooms.get(code)
         if users is None:
             return None
-        name = None
+        gone = None
         kept = []
         for user in users:
             if user["ws"] is websocket:
-                name = user["name"]
+                gone = user
             else:
                 kept.append(user)
         if kept:
@@ -86,7 +85,9 @@ class ConnectionManager:
         else:
             # Last person left, so the room is removed.
             del self.rooms[code]
-        return name
+        if gone is None:
+            return None
+        return {"name": gone["name"], "leave": bool(gone.get("leave"))}
 
     async def broadcast(
         self,
@@ -125,16 +126,26 @@ async def get_room(code: str):
     return JSONResponse({"exists": False}, status_code=404)
 
 
-def read_incoming(raw: str) -> Optional[str]:
-    """Turn a client frame into message text. None means 'ignore'."""
+def read_frame(raw: str) -> Optional[dict]:
+    """Read one client event. Chat text stays encrypted, so it is not opened here."""
+    if not isinstance(raw, str) or len(raw) > MAX_SECRET + 2048:
+        return None
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
         return None
-    if not isinstance(data, dict) or data.get("type") == "ping":
+    if not isinstance(data, dict):
         return None
-    text = clean_message(data.get("text", ""))
-    return text or None
+    kind = data.get("type")
+    if kind in ("ping", None):
+        return None
+    if kind in ("leave", "clear"):
+        return {"type": kind}
+    if kind == "secret":
+        body = data.get("body")
+        if isinstance(body, str) and 0 < len(body) <= MAX_SECRET:
+            return {"type": "secret", "body": body}
+    return None
 
 
 @app.websocket("/ws/{code}")
@@ -155,28 +166,36 @@ async def chat_socket(websocket: WebSocket, code: str, name: str = ""):
 
     try:
         while True:
-            text = read_incoming(await websocket.receive_text())
-            if not text:
+            frame = read_frame(await websocket.receive_text())
+            if not frame:
+                continue
+            if frame["type"] == "leave":
+                # A real Leave click. Refresh does not send this.
+                manager.mark_leave(code, websocket)
+                continue
+            if frame["type"] == "clear":
+                await manager.broadcast(code, {"type": "clear"})
                 continue
             await manager.broadcast(
                 code,
-                {
-                    "type": "message",
-                    "name": name,
-                    "text": text,
-                    "time": now_iso(),
-                },
+                {"type": "secret", "body": frame["body"]},
                 sender=websocket,
             )
     except WebSocketDisconnect:
-        left_name = manager.disconnect(code, websocket)
-        if left_name and manager.room_exists(code):
-            await manager.broadcast(code, {
-                "type": "system",
-                "text": f"{left_name} left",
-                "time": now_iso(),
-            })
+        left = manager.disconnect(code, websocket)
+        if not left or not manager.room_exists(code):
+            return
+        notice = {
+            "type": "system",
+            "text": f"{left['name']} left",
+            "time": now_iso(),
+        }
+        if not left["leave"]:
+            # A refresh drops the socket. One event clears the old chat, then says they left.
+            notice["clear"] = True
+        await manager.broadcast(code, notice)
 
 
-# Pages and assets. This is last so /api and /ws are matched first.
+# The warning picture, then the page. Root is last so /api and /ws win.
+app.mount("/images", StaticFiles(directory=BASE_DIR / "images"), name="images")
 app.mount("/", StaticFiles(directory=BASE_DIR / "static", html=True), name="static")

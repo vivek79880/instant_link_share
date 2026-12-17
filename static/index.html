@@ -70,9 +70,19 @@
     <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <form id="send-form" class="composer">
       <input id="message-input" maxlength="500" placeholder="Write a message" autocomplete="off" enterkeyhint="send" required>
+      <label class="btn secondary small photo-btn">
+        Photo
+        <input id="photo-input" type="file">
+      </label>
       <button class="btn primary small" type="submit">Send</button>
     </form>
   </section>
+
+  <dialog id="upload-prompt">
+    <img id="upload-prompt-image" alt="">
+    <p id="upload-prompt-text"></p>
+    <button id="upload-prompt-ok" class="btn primary" type="button">OK</button>
+  </dialog>
 
   <noscript>This chat needs JavaScript turned on.</noscript>
   <script src="/app.js"></script>

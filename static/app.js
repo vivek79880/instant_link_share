@@ -20,11 +20,24 @@ const chatCode = document.querySelector("#chat-code");
 const sendForm = document.querySelector("#send-form");
 const messageInput = document.querySelector("#message-input");
 
+const photoInput = document.querySelector("#photo-input");
+const uploadPrompt = document.querySelector("#upload-prompt");
+const uploadPromptImage = document.querySelector("#upload-prompt-image");
+const uploadPromptText = document.querySelector("#upload-prompt-text");
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+const MAX_IMAGE = 10 * 1024 * 1024;
+const PROMPT_IMAGE = "/images/Meme-circulated-on-WhatsApp-Personal-communication-Moscow-2020.webp";
+
 let socket = null;
 let pingTimer = null;
 let roomCode = "";
+let myName = "";
+let roomKey = null;
 let inRoom = false;
 let leaving = false;
+let renderChain = Promise.resolve();
 
 function show(view) {
   for (const section of [homeView, createView, joinView, chatView]) {
@@ -137,7 +150,177 @@ function scrollDown() {
 }
 
 function clearMessages() {
+  messagesEl.querySelectorAll("img").forEach((img) => {
+    if (img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
+  });
   while (messagesEl.firstChild) messagesEl.removeChild(messagesEl.firstChild);
+}
+
+function bytesToB64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function b64ToBytes(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function deriveKey(code) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(code),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: textEncoder.encode("chat-room-v1"),
+      iterations: 120000,
+      hash: "SHA-256",
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptBytes(plain) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, roomKey, plain)
+  );
+  const packed = new Uint8Array(iv.length + cipher.length);
+  packed.set(iv, 0);
+  packed.set(cipher, iv.length);
+  return bytesToB64(packed);
+}
+
+async function decryptBytes(value) {
+  const packed = b64ToBytes(value);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: packed.slice(0, 12) },
+    roomKey,
+    packed.slice(12)
+  );
+  return new Uint8Array(plain);
+}
+
+function packMessage(kind, extra) {
+  const nameBytes = textEncoder.encode(myName).slice(0, 80);
+  const timeBytes = textEncoder.encode(new Date().toISOString()).slice(0, 40);
+  const out = new Uint8Array(3 + nameBytes.length + timeBytes.length + extra.length);
+  let index = 0;
+  out[index] = kind;
+  index += 1;
+  out[index] = nameBytes.length;
+  index += 1;
+  out.set(nameBytes, index);
+  index += nameBytes.length;
+  out[index] = timeBytes.length;
+  index += 1;
+  out.set(timeBytes, index);
+  index += timeBytes.length;
+  out.set(extra, index);
+  return out;
+}
+
+function unpackMessage(bytes) {
+  if (bytes.length < 3) return null;
+  const kind = bytes[0];
+  const nameLength = bytes[1];
+  let index = 2;
+  if (index + nameLength + 1 > bytes.length) return null;
+  const name = textDecoder.decode(bytes.subarray(index, index + nameLength));
+  index += nameLength;
+  const timeLength = bytes[index];
+  index += 1;
+  if (index + timeLength > bytes.length) return null;
+  const time = textDecoder.decode(bytes.subarray(index, index + timeLength));
+  index += timeLength;
+  const extra = bytes.subarray(index);
+  if (kind === 1) return { kind: "text", name: name, time: time, text: textDecoder.decode(extra) };
+  if (kind === 2 && extra.length >= 1) {
+    const mimeLength = extra[0];
+    if (1 + mimeLength > extra.length) return null;
+    return {
+      kind: "image",
+      name: name,
+      time: time,
+      mime: textDecoder.decode(extra.subarray(1, 1 + mimeLength)),
+      data: extra.subarray(1 + mimeLength),
+    };
+  }
+  return null;
+}
+
+function ftypBrand(bytes) {
+  if (bytes.length < 12) return "";
+  const box = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+  if (box !== "ftyp") return "";
+  return String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
+}
+
+function imageMime(bytes, size) {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  if (bytes.length >= 6 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) return "image/webp";
+  if (bytes.length >= 6 && bytes[0] === 0x42 && bytes[1] === 0x4d) {
+    const declared = bytes[2] + (bytes[3] << 8) + (bytes[4] << 16) + (bytes[5] * 0x1000000);
+    if (declared === size) return "image/bmp";
+  }
+  if (
+    bytes.length >= 4 &&
+    ((bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 0x2a && bytes[3] === 0x00) ||
+      (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0x00 && bytes[3] === 0x2a))
+  ) return "image/tiff";
+  if (bytes.length >= 4 && bytes[0] === 0x00 && bytes[1] === 0x00 && bytes[2] === 0x01 && bytes[3] === 0x00) {
+    return "image/x-icon";
+  }
+  const brand = ftypBrand(bytes);
+  if (brand === "avif" || brand === "avis") return "image/avif";
+  if (["heic", "heix", "hevc", "hevx", "heif", "mif1", "msf1"].indexOf(brand) !== -1) return "image/heic";
+  const preview = String.fromCharCode.apply(null, bytes.subarray(0, Math.min(bytes.length, 256)))
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toLowerCase();
+  if (preview.startsWith("<svg") || (preview.startsWith("<?xml") && preview.indexOf("<svg") !== -1)) {
+    return "image/svg+xml";
+  }
+  return "";
+}
+
+function showUploadPrompt(text) {
+  uploadPromptImage.src = PROMPT_IMAGE;
+  uploadPromptText.textContent = text;
+  if (typeof uploadPrompt.showModal === "function" && !uploadPrompt.open) uploadPrompt.showModal();
+}
+
+let sendChain = Promise.resolve();
+
+function sendSecret(plain) {
+  sendChain = sendChain.then(async () => {
+    if (!socket || socket.readyState !== WebSocket.OPEN || !roomKey) return;
+    const body = await encryptBytes(plain);
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "secret", body: body }));
+  }).catch(() => {});
+  return sendChain;
 }
 
 function addNotice(text) {
@@ -148,7 +331,7 @@ function addNotice(text) {
   scrollDown();
 }
 
-function addMessage({ name, text, time, mine }) {
+function addMessage({ name, text, time, mine, image }) {
   const row = document.createElement("article");
   row.className = mine ? "msg mine" : "msg";
 
@@ -166,31 +349,59 @@ function addMessage({ name, text, time, mine }) {
 
   const bubble = document.createElement("p");
   bubble.className = "bubble";
-  appendTextWithLinks(bubble, text);
+  if (image) {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(image);
+    img.alt = "Photo";
+    bubble.appendChild(img);
+  } else {
+    appendTextWithLinks(bubble, text);
+  }
 
   row.append(meta, bubble);
   messagesEl.appendChild(row);
   scrollDown();
 }
 
-function renderPayload(payload) {
+async function renderPayload(payload) {
   if (!payload || typeof payload !== "object") return;
+  if (payload.type === "clear" || payload.clear === true) {
+    clearMessages();
+    if (payload.type === "clear") return;
+  }
   if (payload.type === "system" && typeof payload.text === "string") {
     addNotice(payload.text);
     return;
   }
-  if (payload.type === "message" && typeof payload.text === "string") {
+  if (payload.type !== "secret" || typeof payload.body !== "string") return;
+  let opened;
+  try {
+    opened = unpackMessage(await decryptBytes(payload.body));
+  } catch (err) {
+    return;
+  }
+  if (!opened) return;
+  const name = clip(opened.name || "Someone", 20);
+  const time = typeof opened.time === "string" ? opened.time : "";
+  if (opened.kind === "text") {
+    const text = clip((opened.text || "").trim(), 500);
+    if (!text) return;
+    addMessage({ name: name, text: text, time: time, mine: payload.mine === true });
+    return;
+  }
+  if (opened.kind === "image" && opened.mime.indexOf("image/") === 0 && opened.data.length <= MAX_IMAGE) {
     addMessage({
-      name: typeof payload.name === "string" ? payload.name : "Someone",
-      text: payload.text,
-      time: typeof payload.time === "string" ? payload.time : "",
+      name: name,
+      time: time,
       mine: payload.mine === true,
+      image: new Blob([opened.data], { type: opened.mime }),
     });
   }
 }
 
 function setComposerEnabled(enabled) {
   messageInput.disabled = !enabled;
+  photoInput.disabled = !enabled;
   sendForm.querySelector("button").disabled = !enabled;
 }
 
@@ -210,6 +421,8 @@ function leaveToHome() {
   inRoom = false;
   leaving = false;
   roomCode = "";
+  myName = "";
+  roomKey = null;
   document.title = "Chat Room";
   messageInput.value = "";
   setComposerEnabled(true);
@@ -217,10 +430,18 @@ function leaveToHome() {
   show(homeView);
 }
 
-function connect(code, name, onFail) {
+async function connect(code, name, onFail) {
   closeSocket();
   leaving = false;
   inRoom = false;
+  myName = name;
+  try {
+    roomKey = await deriveKey(code);
+  } catch (err) {
+    roomKey = null;
+    onFail("This page needs a secure connection before the chat can lock.");
+    return;
+  }
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   const url = protocol + "://" + location.host + "/ws/" + encodeURIComponent(code)
     + "?name=" + encodeURIComponent(name);
@@ -237,14 +458,16 @@ function connect(code, name, onFail) {
   };
 
   ws.onmessage = (event) => {
-    let payload;
-    try {
-      payload = JSON.parse(event.data);
-    } catch (err) {
-      return;
-    }
-    if (!inRoom) enterChat(code);
-    renderPayload(payload);
+    renderChain = renderChain.then(async () => {
+      let payload;
+      try {
+        payload = JSON.parse(event.data);
+      } catch (err) {
+        return;
+      }
+      if (!inRoom) enterChat(code);
+      await renderPayload(payload);
+    }).catch(() => {});
   };
 
   ws.onclose = () => {
@@ -356,12 +579,49 @@ sendForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const text = clip(messageInput.value.trim(), 500);
   if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
-  socket.send(JSON.stringify({ text: text }));
   messageInput.value = "";
+  sendSecret(packMessage(1, textEncoder.encode(text)));
+});
+
+photoInput.addEventListener("change", async () => {
+  const file = photoInput.files && photoInput.files[0];
+  photoInput.value = "";
+  if (!file || !socket || socket.readyState !== WebSocket.OPEN) return;
+  const head = new Uint8Array(await file.slice(0, 256).arrayBuffer());
+  const mime = imageMime(head, file.size);
+  if (!mime) {
+    showUploadPrompt("image upload kar jhaatu");
+    return;
+  }
+  if (file.size > MAX_IMAGE) {
+    showUploadPrompt("chal be jhaatu, 10mb se kam ki photo upload");
+    return;
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const confirmed = imageMime(bytes.subarray(0, 256), file.size) || mime;
+  const mimeBytes = textEncoder.encode(confirmed);
+  const extra = new Uint8Array(1 + mimeBytes.length + bytes.length);
+  extra[0] = mimeBytes.length;
+  extra.set(mimeBytes, 1);
+  extra.set(bytes, 1 + mimeBytes.length);
+  await sendSecret(packMessage(2, extra));
+});
+
+document.querySelector("#upload-prompt-ok").addEventListener("click", () => {
+  uploadPrompt.close();
 });
 
 document.querySelector("#leave-btn").addEventListener("click", () => {
   leaving = true;
-  if (socket) socket.close();
-  else leaveToHome();
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type: "leave" }));
+    socket.close();
+  } else {
+    leaveToHome();
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  if (leaving || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "clear" }));
 });

@@ -238,6 +238,62 @@ button:focus-visible, input:focus-visible {
 
 .composer input { flex: 1; }
 
+.photo-btn {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-btn:has(input:disabled) {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.photo-btn input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+
+.bubble img {
+  display: block;
+  max-width: min(240px, 70vw);
+  height: auto;
+  border-radius: 10px;
+}
+
+#upload-prompt {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 16px;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+#upload-prompt img {
+  display: block;
+  width: min(280px, 70vw);
+  height: auto;
+  margin: 0 auto 12px;
+  border-radius: 12px;
+}
+
+#upload-prompt p {
+  margin: 0 0 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+#upload-prompt::backdrop { background: rgba(31, 26, 23, 0.45); }
+
 @media (min-width: 760px) {
   .chat {
     height: calc(100dvh - 32px);
