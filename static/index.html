@@ -121,6 +121,12 @@
               <input id="photo-input" type="file">
             </label>
             <button type="button" data-action="buzz" id="buzz-btn" title="Shake everyone's chat window">BUZZ!</button>
+            <div class="reactions" role="group" aria-label="Reactions">
+              <button type="button" data-emoji="😂" aria-label="Laugh">😂</button>
+              <button type="button" data-emoji="❤️" aria-label="Love">❤️</button>
+              <button type="button" data-emoji="🔥" aria-label="Fire">🔥</button>
+              <button type="button" data-emoji="👏" aria-label="Clap">👏</button>
+            </div>
           </div>
           <div id="emoji-picker" role="region" aria-label="Emoji" hidden>
             <div class="picker-head">
@@ -136,6 +142,7 @@
           </div>
           <div class="composer">
             <input id="message-input" maxlength="500" placeholder="Write a message" aria-label="Message" autocomplete="off" enterkeyhint="send" required>
+            <button type="button" id="boom-btn" class="btn" aria-pressed="false" aria-label="Self-destruct in 10 seconds" title="Disappears after 10 seconds">⏱</button>
             <button class="btn primary" type="submit">Send</button>
           </div>
         </form>
@@ -171,6 +178,7 @@
     <button id="upload-prompt-ok" class="btn primary" type="button">OK</button>
   </dialog>
   <noscript>This chat needs JavaScript turned on.</noscript>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="/app.js"></script>
   <script src="/desktop.js"></script>
   <script src="/emoji.js"></script>

@@ -19,6 +19,7 @@ const messagesEl = document.querySelector("#messages");
 const chatCode = document.querySelector("#chat-code");
 const sendForm = document.querySelector("#send-form");
 const messageInput = document.querySelector("#message-input");
+const boomBtn = document.querySelector("#boom-btn");
 
 const photoInput = document.querySelector("#photo-input");
 const uploadPrompt = document.querySelector("#upload-prompt");
@@ -315,15 +316,87 @@ function showUploadPrompt(text) {
 
 let sendChain = Promise.resolve();
 
-function sendSecret(plain) {
+function boomOn() {
+  return boomBtn.getAttribute("aria-pressed") === "true";
+}
+
+function setBoom(on) {
+  boomBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  boomBtn.classList.toggle("on", on);
+}
+
+function sendSecret(plain, boom) {
   const ws = socket;
   sendChain = sendChain.then(async () => {
     if (!ws || socket !== ws || ws.readyState !== WebSocket.OPEN || !roomKey) return;
     const body = await encryptBytes(plain);
     if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ type: "secret", body }));
+    const payload = { type: "secret", body };
+    if (boom) payload.boom = true;
+    ws.send(JSON.stringify(payload));
   }).catch(() => {});
   return sendChain;
+}
+
+function dropNode(node) {
+  node.querySelectorAll("img").forEach((img) => {
+    if (img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
+  });
+  node.remove();
+}
+
+function removeById(id) {
+  if (typeof id !== "string") return;
+  for (const node of messagesEl.querySelectorAll("[data-id]")) {
+    if (node.dataset.id === id) dropNode(node);
+  }
+}
+
+function markBoom(node, payload) {
+  if (!node || !payload || payload.boom !== true || typeof payload.id !== "string") return;
+  node.dataset.id = payload.id;
+  const left = document.createElement("small");
+  left.className = "countdown";
+  left.textContent = "10s";
+  const meta = node.querySelector(".meta");
+  (meta || node).append(left);
+  let n = 10;
+  const timer = setInterval(() => {
+    n -= 1;
+    if (!node.isConnected || n <= 0) {
+      clearInterval(timer);
+      if (node.isConnected) dropNode(node);
+      return;
+    }
+    left.textContent = n + "s";
+  }, 1000);
+}
+
+function floatEmoji(emoji) {
+  if (typeof emoji !== "string" || !emoji || emoji.length > 8) return;
+  const node = document.createElement("span");
+  node.className = "floater";
+  node.textContent = emoji;
+  node.style.left = (8 + Math.random() * 80) + "%";
+  chatView.appendChild(node);
+  node.addEventListener("animationend", () => node.remove());
+  setTimeout(() => node.remove(), 1800);
+}
+
+function shakeRoom() {
+  const desk = document.querySelector("#desktop");
+  desk.classList.remove("shake-room");
+  void desk.offsetWidth;
+  desk.classList.add("shake-room");
+  setTimeout(() => desk.classList.remove("shake-room"), 2000);
+}
+
+function party() {
+  if (typeof window.confetti === "function") {
+    window.confetti({ particleCount: 140, spread: 80, origin: { y: 0.65 } });
+    return;
+  }
+  for (let i = 0; i < 14; i += 1) floatEmoji("🎉");
 }
 
 function addNotice(text, buzz = false) {
@@ -332,11 +405,13 @@ function addNotice(text, buzz = false) {
   line.textContent = text;
   messagesEl.appendChild(line);
   scrollDown();
+  return line;
 }
 
-function addMessage({ name, text, time, mine, image }) {
+function addMessage({ name, text, time, mine, image, whisper, id, boom }) {
   const row = document.createElement("article");
   row.className = mine ? "msg mine" : "msg";
+  if (whisper) row.classList.add("whisper");
 
   const meta = document.createElement("div");
   meta.className = "meta";
@@ -349,6 +424,12 @@ function addMessage({ name, text, time, mine, image }) {
   when.textContent = formatTime(time);
 
   meta.append(who, when);
+  if (whisper) {
+    const tag = document.createElement("span");
+    tag.className = "whisper-tag";
+    tag.textContent = "whisper";
+    meta.append(tag);
+  }
 
   const bubble = document.createElement("p");
   bubble.className = "bubble";
@@ -364,6 +445,7 @@ function addMessage({ name, text, time, mine, image }) {
 
   row.append(meta, bubble);
   messagesEl.appendChild(row);
+  markBoom(row, { id: id, boom: boom });
   scrollDown();
 }
 
@@ -374,8 +456,43 @@ async function renderPayload(payload, ws) {
     clearMessages();
     if (payload.type === "clear") return;
   }
+  if (payload.type === "delete") {
+    removeById(payload.id);
+    return;
+  }
+  if (payload.type === "reaction") {
+    floatEmoji(payload.emoji);
+    return;
+  }
+  if (payload.type === "shake") {
+    shakeRoom();
+    return;
+  }
+  if (payload.type === "party") {
+    party();
+    return;
+  }
+  if (payload.type === "private" && typeof payload.text === "string") {
+    const line = addNotice(payload.text);
+    line.classList.add("private");
+    markBoom(line, payload);
+    return;
+  }
+  if ((payload.type === "whisper" || payload.type === "message") && typeof payload.text === "string") {
+    addMessage({
+      name: clip(payload.name || "Someone", 20),
+      text: clip(payload.text, 500),
+      time: typeof payload.time === "string" ? payload.time : "",
+      mine: payload.mine === true,
+      whisper: payload.type === "whisper",
+      id: payload.id,
+      boom: payload.boom === true,
+    });
+    return;
+  }
   if (payload.type === "system" && typeof payload.text === "string") {
-    addNotice(payload.text);
+    const line = addNotice(payload.text);
+    markBoom(line, payload);
     return;
   }
   if (payload.type !== "secret" || typeof payload.body !== "string") return;
@@ -390,14 +507,22 @@ async function renderPayload(payload, ws) {
   const time = typeof opened.time === "string" ? opened.time : "";
   if (!payload.mine) notifyMessage(opened.kind);
   if (opened.kind === "buzz") {
-    addNotice(`${name}: BUZZ!`, true);
+    const line = addNotice(`${name}: BUZZ!`, true);
+    markBoom(line, payload);
     playBuzz();
     return;
   }
   if (opened.kind === "text") {
     const text = clip((opened.text || "").trim(), 500);
     if (!text) return;
-    addMessage({ name: name, text: text, time: time, mine: payload.mine === true });
+    addMessage({
+      name: name,
+      text: text,
+      time: time,
+      mine: payload.mine === true,
+      id: payload.id,
+      boom: payload.boom === true,
+    });
     return;
   }
   if (opened.kind === "image" && opened.mime.indexOf("image/") === 0 && opened.data.length <= MAX_IMAGE) {
@@ -406,6 +531,8 @@ async function renderPayload(payload, ws) {
       time: time,
       mine: payload.mine === true,
       image: new Blob([opened.data], { type: opened.mime }),
+      id: payload.id,
+      boom: payload.boom === true,
     });
   }
 }
@@ -428,6 +555,7 @@ function enterChat(code) {
   chatCode.textContent = code;
   document.title = "Room " + code;
   messageInput.value = "";
+  setBoom(false);
   setComposerEnabled(true);
   clearMessages();
   show(chatView);
@@ -490,18 +618,22 @@ async function connect(code, name, onFail) {
 
   ws.onclose = () => {
     if (socket !== ws) return;
-    socket = null;
     stopPing();
-    if (leaving) {
-      leaveToHome();
-      return;
-    }
-    if (!inRoom) {
-      onFail("Could not join that room. Check the code and try again.");
-      return;
-    }
-    setComposerEnabled(false);
-    addNotice("Disconnected.");
+    // Finish painting the last line (the room-exploded note) before closing the composer.
+    renderChain = renderChain.then(() => {
+      if (socket !== ws) return;
+      socket = null;
+      if (leaving) {
+        leaveToHome();
+        return;
+      }
+      if (!inRoom) {
+        onFail("Could not join that room. Check the code and try again.");
+        return;
+      }
+      setComposerEnabled(false);
+      addNotice("Disconnected.");
+    }).catch(() => {});
   };
 }
 
@@ -603,7 +735,24 @@ sendForm.addEventListener("submit", (event) => {
   if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
   closePicker();
   messageInput.value = "";
-  sendSecret(packMessage(1, textEncoder.encode(text)));
+  // A slash line is plain text so the server can run it. Everything else stays locked.
+  if (text.startsWith("/")) {
+    const payload = { type: "command", text: text };
+    if (boomOn()) payload.boom = true;
+    socket.send(JSON.stringify(payload));
+    return;
+  }
+  sendSecret(packMessage(1, textEncoder.encode(text)), boomOn());
+});
+
+document.querySelector(".reactions").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "reaction", emoji: button.getAttribute("data-emoji") }));
+});
+
+boomBtn.addEventListener("click", () => {
+  setBoom(!boomOn());
 });
 
 photoInput.addEventListener("change", async () => {
@@ -630,7 +779,7 @@ photoInput.addEventListener("change", async () => {
   extra[0] = mimeBytes.length;
   extra.set(mimeBytes, 1);
   extra.set(bytes, 1 + mimeBytes.length);
-  await sendSecret(packMessage(2, extra));
+  await sendSecret(packMessage(2, extra), boomOn());
 });
 
 document.querySelector("#upload-prompt-ok").addEventListener("click", () => {

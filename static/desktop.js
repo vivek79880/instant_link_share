@@ -144,7 +144,7 @@ const actions = {
   wallpaper: () => document.querySelector("#desktop").classList.toggle("dusk"),
   bin: () => showInfo("Recycle Bin", "1 item found:\n\nmy_dignity_after_sending_hey_3_times.zip\n\nThis item is too damaged to restore."),
   about: () => showInfo("My Computer", "Buzz! Messenger • 2005 Edition\n\nProcessor: One very tired hamster\nMemory: Every embarrassing thing you said in class\nConnection: Two cans and a string"),
-  help: () => showInfo("Read Me.txt", "Create a room and share its 6-digit code with a friend. To join, enter the code and your name.\n\nAnyone with the code can join. Refreshing or losing a connection clears the chat for everyone.\n\nUse the smiley for emoji, Photo for images up to 10 MB, and BUZZ! to shake the room. Please annoy responsibly."),
+  help: () => showInfo("Read Me.txt", "Create a room and share its 6-digit code with a friend. To join, enter the code and your name.\n\nAnyone with the code can join. Refreshing or losing a connection clears the chat for everyone.\n\nUse the smiley for emoji, Photo for images up to 10 MB, and BUZZ! to shake the room. Type /help in the chat for dice, whispers, and confetti. Please annoy responsibly."),
 };
 
 function closeMenus() {
