@@ -43,6 +43,7 @@ function show(view) {
   for (const section of [homeView, createView, joinView, chatView]) {
     section.hidden = section !== view;
   }
+  updateDesktop(view);
 }
 
 function setError(node, text) {
@@ -248,6 +249,7 @@ function unpackMessage(bytes) {
   index += timeLength;
   const extra = bytes.subarray(index);
   if (kind === 1) return { kind: "text", name: name, time: time, text: textDecoder.decode(extra) };
+  if (kind === 3 && !extra.length) return { kind: "buzz", name };
   if (kind === 2 && extra.length >= 1) {
     const mimeLength = extra[0];
     if (1 + mimeLength > extra.length) return null;
@@ -314,18 +316,19 @@ function showUploadPrompt(text) {
 let sendChain = Promise.resolve();
 
 function sendSecret(plain) {
+  const ws = socket;
   sendChain = sendChain.then(async () => {
-    if (!socket || socket.readyState !== WebSocket.OPEN || !roomKey) return;
+    if (!ws || socket !== ws || ws.readyState !== WebSocket.OPEN || !roomKey) return;
     const body = await encryptBytes(plain);
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
-    socket.send(JSON.stringify({ type: "secret", body: body }));
+    if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ type: "secret", body }));
   }).catch(() => {});
   return sendChain;
 }
 
-function addNotice(text) {
+function addNotice(text, buzz = false) {
   const line = document.createElement("p");
-  line.className = "notice";
+  line.className = buzz ? "notice buzz" : "notice";
   line.textContent = text;
   messagesEl.appendChild(line);
   scrollDown();
@@ -351,6 +354,7 @@ function addMessage({ name, text, time, mine, image }) {
   bubble.className = "bubble";
   if (image) {
     const img = document.createElement("img");
+    img.onload = scrollDown;
     img.src = URL.createObjectURL(image);
     img.alt = "Photo";
     bubble.appendChild(img);
@@ -363,9 +367,10 @@ function addMessage({ name, text, time, mine, image }) {
   scrollDown();
 }
 
-async function renderPayload(payload) {
+async function renderPayload(payload, ws) {
   if (!payload || typeof payload !== "object") return;
   if (payload.type === "clear" || payload.clear === true) {
+    resetPicker();
     clearMessages();
     if (payload.type === "clear") return;
   }
@@ -380,9 +385,15 @@ async function renderPayload(payload) {
   } catch (err) {
     return;
   }
-  if (!opened) return;
+  if (!opened || socket !== ws) return;
   const name = clip(opened.name || "Someone", 20);
   const time = typeof opened.time === "string" ? opened.time : "";
+  if (!payload.mine) notifyMessage(opened.kind);
+  if (opened.kind === "buzz") {
+    addNotice(`${name}: BUZZ!`, true);
+    playBuzz();
+    return;
+  }
   if (opened.kind === "text") {
     const text = clip((opened.text || "").trim(), 500);
     if (!text) return;
@@ -402,7 +413,13 @@ async function renderPayload(payload) {
 function setComposerEnabled(enabled) {
   messageInput.disabled = !enabled;
   photoInput.disabled = !enabled;
-  sendForm.querySelector("button").disabled = !enabled;
+  for (const button of sendForm.querySelectorAll("button")) button.disabled = !enabled;
+  if (!enabled) {
+    closePicker();
+    document.querySelector("#presence").textContent = "Offline";
+    document.querySelector("#presence").classList.add("offline");
+    document.querySelector("#buzz-menu").disabled = true;
+  }
 }
 
 function enterChat(code) {
@@ -423,7 +440,7 @@ function leaveToHome() {
   roomCode = "";
   myName = "";
   roomKey = null;
-  document.title = "Chat Room";
+  document.title = "Buzz! Messenger";
   messageInput.value = "";
   setComposerEnabled(true);
   clearMessages();
@@ -459,6 +476,7 @@ async function connect(code, name, onFail) {
 
   ws.onmessage = (event) => {
     renderChain = renderChain.then(async () => {
+      if (socket !== ws) return;
       let payload;
       try {
         payload = JSON.parse(event.data);
@@ -466,7 +484,7 @@ async function connect(code, name, onFail) {
         return;
       }
       if (!inRoom) enterChat(code);
-      await renderPayload(payload);
+      await renderPayload(payload, ws);
     }).catch(() => {});
   };
 
@@ -492,6 +510,7 @@ document.querySelector("#create-btn").addEventListener("click", async () => {
   button.disabled = true;
   setError(homeError, "");
   try {
+    document.querySelector("#join-btn").disabled = true;
     const response = await fetch("/api/rooms", { method: "POST" });
     if (!response.ok) throw new Error("create failed");
     const data = await response.json();
@@ -500,9 +519,11 @@ document.querySelector("#create-btn").addEventListener("click", async () => {
     createCode.textContent = data.code;
     setError(createError, "");
     show(createView);
+    if (!window.matchMedia("(pointer: coarse)").matches) createName.focus();
   } catch (err) {
     setError(homeError, "Could not create a room. Try again.");
   } finally {
+    document.querySelector("#join-btn").disabled = false;
     button.disabled = false;
   }
 });
@@ -577,17 +598,21 @@ joinForm.addEventListener("submit", async (event) => {
 
 sendForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  if (document.activeElement === document.querySelector("#emoji-search")) return;
   const text = clip(messageInput.value.trim(), 500);
   if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+  closePicker();
   messageInput.value = "";
   sendSecret(packMessage(1, textEncoder.encode(text)));
 });
 
 photoInput.addEventListener("change", async () => {
+  const ws = socket;
   const file = photoInput.files && photoInput.files[0];
   photoInput.value = "";
   if (!file || !socket || socket.readyState !== WebSocket.OPEN) return;
   const head = new Uint8Array(await file.slice(0, 256).arrayBuffer());
+  if (ws !== socket) return;
   const mime = imageMime(head, file.size);
   if (!mime) {
     showUploadPrompt("image upload kar jhaatu");
@@ -598,6 +623,7 @@ photoInput.addEventListener("change", async () => {
     return;
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (ws !== socket) return;
   const confirmed = imageMime(bytes.subarray(0, 256), file.size) || mime;
   const mimeBytes = textEncoder.encode(confirmed);
   const extra = new Uint8Array(1 + mimeBytes.length + bytes.length);

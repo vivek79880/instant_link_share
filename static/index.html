@@ -2,89 +2,177 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#efeae2">
-  <title>Chat Room</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#6135b3">
+  <title>Buzz! Messenger</title>
+  <link rel="icon" href="/buddy.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <section id="home" class="screen">
-    <div class="card">
-      <p class="eyebrow">Real-time chat</p>
-      <h1>Chat Room</h1>
-      <p class="lede">Create a room, share the 6-digit code, and talk live.</p>
-      <div class="stack">
-        <button id="create-btn" class="btn primary" type="button">Create Room</button>
-        <button id="join-btn" class="btn secondary" type="button">Join Room</button>
-      </div>
-      <p id="home-error" class="error" role="alert" hidden></p>
+  <main id="desktop">
+    <nav class="shortcuts" aria-label="Desktop">
+      <button data-action="about"><svg><use href="/icons.svg#computer"/></svg>My Computer</button>
+      <button data-action="restore"><img src="/buddy.svg" alt="">Buzz!<br>Messenger</button>
+      <button data-action="help"><svg><use href="/icons.svg#paper"/></svg>Read Me.txt</button>
+      <button data-action="bin"><svg><use href="/icons.svg#bin"/></svg>Recycle Bin</button>
+    </nav>
+
+    <div id="messenger" class="window">
+      <header class="titlebar">
+        <img src="/buddy.svg" alt="">
+        <strong>Buzz! Messenger</strong>
+        <button data-action="minimize" aria-label="Minimize" title="Minimize">−</button>
+        <button id="maximize" data-action="maximize" aria-label="Maximize" title="Maximize">□</button>
+        <button class="close" data-action="close" aria-label="Close" title="Close">×</button>
+      </header>
+      <nav class="menubar" aria-label="Messenger">
+        <div>
+          <button aria-expanded="false" aria-controls="messenger-menu"><u>M</u>essenger</button>
+          <div class="menu" id="messenger-menu" hidden>
+            <button data-action="create">Create Room</button>
+            <button data-action="join">Join Room</button>
+            <button data-action="minimize">Minimize</button>
+            <button data-action="close">Close</button>
+          </div>
+        </div>
+        <div>
+          <button aria-expanded="false" aria-controls="actions-menu"><u>A</u>ctions</button>
+          <div class="menu" id="actions-menu" hidden>
+            <button id="buzz-menu" data-action="buzz">Test BUZZ!</button>
+            <button data-action="wallpaper">Change wallpaper</button>
+            <button data-action="sound">Turn sound on</button>
+          </div>
+        </div>
+        <button data-action="help"><u>H</u>elp</button>
+        <span class="online" id="presence">Online</span>
+      </nav>
+
+      <section id="home" class="screen">
+        <div class="banner">
+          <div class="logo">
+            <button class="mascot" data-action="buzz" aria-label="Test the BUZZ!" title="Psst... click me"><img src="/buddy.svg" alt=""></button>
+            <h1><img src="/wordmark.svg" alt="Buzz! Messenger"></h1>
+          </div>
+          <p>Chat like it’s 2005<span class="cursor">_</span></p>
+        </div>
+        <div class="panel home-actions">
+          <button id="create-btn" class="btn primary"><svg><use href="/icons.svg#create"/></svg>Create Room</button>
+          <button id="join-btn" class="btn"><svg><use href="/icons.svg#join"/></svg>Join Room</button>
+          <p id="home-error" class="error" role="alert" hidden></p>
+          <small>No sign-up. Just a 6-digit room code.</small>
+        </div>
+      </section>
+
+      <section id="create" class="screen" hidden>
+        <div class="banner compact">
+          <svg><use href="/icons.svg#create"/></svg>
+          <div><h1>Room created!</h1><p>Share this code. Not in the family group.</p></div>
+        </div>
+        <form id="create-form" class="panel">
+          <div class="code-row">
+            <output id="create-code" class="code" aria-label="Room code">------</output>
+            <button id="create-copy" class="btn" type="button">Copy</button>
+          </div>
+          <label>Your name
+            <input id="create-name" name="name" maxlength="20" autocomplete="nickname" placeholder="e.g. xX_DesiLegend_Xx" required>
+          </label>
+          <p id="create-error" class="error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button id="create-back" class="btn" type="button">← Back</button>
+            <button class="btn primary" type="submit">Start chatting</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="join" class="screen" hidden>
+        <div class="banner compact">
+          <svg><use href="/icons.svg#join"/></svg>
+          <div><h1>Join a room</h1><p>Got the code? You’re on the guest list.</p></div>
+        </div>
+        <form id="join-form" class="panel">
+          <label>Room code
+            <input id="join-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digits" autocomplete="off" required>
+          </label>
+          <label>Your name
+            <input id="join-name" name="name" maxlength="20" autocomplete="nickname" placeholder="e.g. DJ_Bunty_007" required>
+          </label>
+          <p id="join-error" class="error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button id="join-back" class="btn" type="button">← Back</button>
+            <button class="btn primary" type="submit">Join Room</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="chat" hidden>
+        <header class="chat-bar">
+          <span>Room <strong id="chat-code"></strong></span>
+          <button id="chat-copy" class="btn">Copy</button>
+          <button id="leave-btn" class="btn">Leave</button>
+        </header>
+        <div id="messages" role="log" aria-label="Room messages" aria-live="polite" aria-relevant="additions"></div>
+        <form id="send-form">
+          <div class="toolbar">
+            <button type="button" id="emoji-btn" aria-label="Emoji picker" aria-expanded="false" aria-controls="emoji-picker" title="Emoji">
+              <img src="/buddy.svg" alt="">▴
+            </button>
+            <label class="photo-btn" title="Send a photo (up to 10 MB)">
+              <svg><use href="/icons.svg#photo"/></svg> Photo
+              <input id="photo-input" type="file">
+            </label>
+            <button type="button" data-action="buzz" id="buzz-btn" title="Shake everyone's chat window">BUZZ!</button>
+          </div>
+          <div id="emoji-picker" role="region" aria-label="Emoji" hidden>
+            <div class="picker-head">
+              <input id="emoji-search" type="search" autocomplete="off" placeholder="Search emoji" aria-label="Search emoji">
+              <select id="tone" aria-label="Skin tone" title="Skin tone">
+                <option>👋</option><option>👋🏻</option><option>👋🏼</option>
+                <option>👋🏽</option><option>👋🏾</option><option>👋🏿</option>
+              </select>
+            </div>
+            <div id="categories" aria-label="Emoji categories"></div>
+            <small id="emoji-label" role="status"></small>
+            <div id="emoji-grid"></div>
+          </div>
+          <div class="composer">
+            <input id="message-input" maxlength="500" placeholder="Write a message" aria-label="Message" autocomplete="off" enterkeyhint="send" required>
+            <button class="btn primary" type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+      <footer class="statusbar">
+        <span aria-hidden="true">💡</span><span id="status-text">BRB, mom needs the phone line.</span>
+      </footer>
     </div>
-  </section>
+  </main>
 
-  <section id="create" class="screen" hidden>
-    <div class="card">
-      <button id="create-back" class="text-btn" type="button">Back</button>
-      <h1>Your room</h1>
-      <p class="lede">Send this code to the other person.</p>
-      <p id="create-code" class="code" aria-live="polite">------</p>
-      <button id="create-copy" class="btn secondary" type="button">Copy</button>
-      <form id="create-form" class="stack">
-        <label>
-          Your name
-          <input id="create-name" name="name" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
-        </label>
-        <p id="create-error" class="error" role="alert" hidden></p>
-        <button class="btn primary" type="submit">Start chatting</button>
-      </form>
+  <footer class="taskbar">
+    <button id="start" aria-expanded="false" aria-controls="start-menu"><svg><use href="/icons.svg#start"/></svg>start</button>
+    <div class="menu" id="start-menu" hidden>
+      <strong>Welcome back, legend!</strong>
+      <button data-action="restore">Buzz! Messenger</button>
+      <button data-action="help">Read Me.txt</button>
+      <button data-action="wallpaper">Change wallpaper</button>
+      <button data-action="bin">Recycle Bin</button>
     </div>
-  </section>
-
-  <section id="join" class="screen" hidden>
-    <div class="card">
-      <button id="join-back" class="text-btn" type="button">Back</button>
-      <h1>Join a room</h1>
-      <p class="lede">Enter the code you were given, and your name.</p>
-      <form id="join-form" class="stack">
-        <label>
-          Room code
-          <input id="join-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
-        </label>
-        <label>
-          Your name
-          <input id="join-name" name="name" maxlength="20" autocomplete="nickname" autocapitalize="words" required>
-        </label>
-        <p id="join-error" class="error" role="alert" hidden></p>
-        <button class="btn primary" type="submit">Join room</button>
-      </form>
+    <button id="task" data-action="task"><img src="/buddy.svg" alt="">Buzz! Messenger</button>
+    <div class="tray">
+      <button data-action="sound" aria-label="Turn sound on" title="Turn sound on">🔇</button>
+      <time id="clock"></time>
     </div>
-  </section>
-
-  <section id="chat" class="chat" hidden>
-    <header class="chat-bar">
-      <button id="leave-btn" class="btn secondary small" type="button">Leave</button>
-      <div class="code-row">
-        <p class="room-label">Room <strong id="chat-code"></strong></p>
-        <button id="chat-copy" class="btn secondary small" type="button">Copy</button>
-      </div>
-    </header>
-    <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
-    <form id="send-form" class="composer">
-      <input id="message-input" maxlength="500" placeholder="Write a message" autocomplete="off" enterkeyhint="send" required>
-      <label class="btn secondary small photo-btn">
-        Photo
-        <input id="photo-input" type="file">
-      </label>
-      <button class="btn primary small" type="submit">Send</button>
-    </form>
-  </section>
-
-  <dialog id="upload-prompt">
+  </footer>
+  <dialog class="window" id="info" aria-labelledby="info-title">
+    <div class="titlebar"><strong id="info-title"></strong><button class="close" aria-label="Close dialog">×</button></div>
+    <div class="panel"><p id="info-text"></p><button class="btn" id="info-ok">OK</button></div>
+  </dialog>
+  <dialog id="upload-prompt" aria-labelledby="upload-prompt-text">
     <img id="upload-prompt-image" alt="">
     <p id="upload-prompt-text"></p>
     <button id="upload-prompt-ok" class="btn primary" type="button">OK</button>
   </dialog>
-
   <noscript>This chat needs JavaScript turned on.</noscript>
   <script src="/app.js"></script>
+  <script src="/desktop.js"></script>
+  <script src="/emoji.js"></script>
 </body>
 </html>

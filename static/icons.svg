@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="computer" viewBox="0 0 32 32">
+    <g stroke="#202546" stroke-linejoin="round">
+      <path fill="#b3b5c5" d="M2 24l6-5h22v8l-4 3H2z"/>
+      <path fill="#ece9da" d="M2 24h24v6H2z"/>
+      <path fill="#9e9cac" d="M5 5l5-3h18v15l-5 4H5z"/>
+      <path fill="#e4e1d6" d="M4 5h20v16H4z"/>
+      <path fill="#11499e" d="M6 7h16v11H6z"/>
+    </g>
+    <path fill="#36bded" d="M7 8h14v8H7z"/>
+    <path fill="#b4efff" d="M7 8h10L7 15z"/>
+    <path fill="#15844c" d="M7 15q6-5 14-2v4H7z"/>
+    <path fill="#9ae040" d="M7 14q6-2 14 2H7z"/>
+    <path fill="#0a1248" d="M15 26h9v1.5h-9zM20 19h2v1h-2z"/>
+    <path fill="#18b242" d="M4 26h3v2H4z"/>
+    <path fill="white" d="M5 5h18v1H5zM3 24h22v1H3z"/>
+  </symbol>
+  <symbol id="paper" viewBox="0 0 32 32">
+    <path d="M5 2h16l6 6v22H5z" fill="#fff" stroke="#343057" stroke-width="1.5"/>
+    <path d="M21 2v6h6" stroke="#4f588d" fill="#99c3ee"/>
+    <path d="M8 11h15M8 14h14M8 17h16M8 20h12M8 23h14M8 26h8" fill="none" stroke="#48598d"/>
+  </symbol>
+  <symbol id="bin" viewBox="0 0 32 32">
+    <path d="M4 7h24l-3 21Q16 32 7 28z" fill="#cbe6fd" stroke="#263964" stroke-width="1.3"/>
+    <path d="M6 8h6l1 20-5-1z" fill="white"/>
+    <path d="M23 9h4l-3 18-4 1z" fill="#89a0c3"/>
+    <ellipse cx="16" cy="6" rx="13" ry="4" fill="white" stroke="#263964" stroke-width="1.4"/>
+    <ellipse cx="16" cy="6" rx="10" ry="2.4" fill="#7182a2"/>
+    <path d="M12 16l3-5h3l2 3 2-1-1 5-5-2 2-1-2-2-2 4zM13 17l1 5-2-1-1 2h5v2h-6l-2-3 2-3-2-1zM22 18l2 4-2 3h-3v2l-3-3 3-3v2h3l-2-4z" fill="#159047"/>
+  </symbol>
+  <symbol id="create" viewBox="0 0 32 32">
+    <path d="M3 4h22v17H14l-7 6v-6H3z" fill="#65c7ff" stroke="#1e3669" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M4 5h20v6H4z" fill="#adf3ff"/>
+    <path d="M6 7h11" stroke="white" stroke-width="2"/>
+    <path d="M19 14h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="#72e943" stroke="#184924" stroke-width="1.6"/>
+    <path d="M20 16h3M16 21h11" stroke="#efffdc" stroke-width="1.6"/>
+  </symbol>
+  <symbol id="join" viewBox="0 0 32 32">
+    <path d="M11 4h18v23H11z" fill="#613c37" stroke="#422029" stroke-width="2"/>
+    <path d="M18 6l10-3v27l-10-3z" fill="#ffc247" stroke="#784013" stroke-width="1.6"/>
+    <path d="M20 9l6-2v6l-6 1zM20 20h6v6l-6-1z" fill="#ec8e24"/>
+    <circle cx="20.5" cy="17" r="1.5" fill="#fff890"/>
+    <path d="M2 13h7V8l9 8-9 8v-5H2z" stroke="#14562d" stroke-width="1.6" stroke-linejoin="round" fill="#62d33f"/>
+    <path d="M3 15h8v-3l4 4H3z" fill="#caff83"/>
+  </symbol>
+  <symbol id="photo" viewBox="0 0 32 32">
+    <path d="M2 5h28v22H2z" fill="white" stroke="#423569" stroke-width="2"/>
+    <path fill="#68c7ff" d="M5 8h22v16H5z"/>
+    <circle cx="21" cy="13" r="3.5" fill="#fff588"/>
+    <path fill="#369255" d="M5 22l8-9 10 11H5z"/>
+    <path fill="#8ed34d" d="M11 24l12-8 4 4v4z"/>
+  </symbol>
+  <symbol id="start" viewBox="0 0 32 32">
+    <path fill="#f74a30" d="M4 5L16 3l-2 12-12 2z"/>
+    <path fill="#8ae73e" d="M18 3l12 2-2 12-12-2z"/>
+    <path fill="#43adff" d="M2 19l12-2-2 11-12 2z"/>
+    <path fill="#ffdc25" d="M16 17l12 2-2 11-12-2z"/>
+  </symbol>
+</svg>

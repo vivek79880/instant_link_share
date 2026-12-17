@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 276 106">
+  <defs>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#be82ff"/><stop offset=".49" stop-color="#8850e6"/>
+      <stop offset=".5" stop-color="#7030c4"/><stop offset="1" stop-color="#5222a7"/>
+    </linearGradient>
+    <g id="letters" fill-rule="evenodd" stroke-linejoin="round" transform="translate(24 8) skewX(-12)">
+      <path d="M2 2H34Q60 2 60 18Q60 30 47 32Q62 34 62 47Q62 66 36 66H2Z
+        M22 15V27H31Q40 27 40 20Q40 15 31 15Z M22 39V52H33Q42 52 42 45Q42 39 33 39Z"/>
+      <path d="M66 18H85V46Q85 52 91 52Q99 52 99 42V18H118V66H100V59Q94 68 82 68Q66 68 66 52Z"/>
+      <path id="z" d="M123 18H167V31L145 52H168V66H121V53L144 32H123Z"/>
+      <use href="#z" x="50"/>
+      <path d="M221 0H244L239 43H224Z M220 57a11 10 0 1 0 22 0a11 10 0 1 0-22 0"/>
+    </g>
+  </defs>
+  <use href="#letters" y="3" fill="#45138f" stroke="#45138f" stroke-width="11"/>
+  <use href="#letters" fill="#fff" stroke="#fff" stroke-width="10"/>
+  <use href="#letters" fill="url(#ink)" stroke="#5520a1" stroke-width="1.8"/>
+  <text x="129" y="102" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="19" letter-spacing="5" fill="#51228f">MESSENGER</text>
+</svg>
