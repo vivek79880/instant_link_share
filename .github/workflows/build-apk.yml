@@ -27,9 +27,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android-app/**/*.gradle*
+            android-app/gradle/wrapper/gradle-wrapper.properties
 
+      # Do not install the old "tools" package; it breaks current sdkmanager.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
@@ -39,7 +46,7 @@ jobs:
           CHAT_URL: ${{ github.event.inputs.chat_url || 'https://instant-link-share.onrender.com' }}
         run: |
           printf '\nCHAT_URL=%s\n' "$CHAT_URL" >> gradle.properties
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
