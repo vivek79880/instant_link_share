@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  push:
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+    inputs:
+      chat_url:
+        description: "Live site URL the APK should open"
+        required: true
+        default: "https://instant-link-share.onrender.com"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        env:
+          CHAT_URL: ${{ github.event.inputs.chat_url || 'https://instant-link-share.onrender.com' }}
+        run: |
+          printf '\nCHAT_URL=%s\n' "$CHAT_URL" >> gradle.properties
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: buzz-messenger-debug
+          path: android-app/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

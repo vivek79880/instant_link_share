@@ -29,7 +29,16 @@ function updateDesktop(view) {
   if (inRoom) chime([523, 784]);
 }
 
+function isPhone() {
+  return matchMedia("(max-width: 720px)").matches;
+}
+
 function minimize(hidden) {
+  // Phones are already full-screen. Keep the window open.
+  if (isPhone()) {
+    messenger.hidden = false;
+    return;
+  }
   closePicker();
   messenger.hidden = hidden;
   task.classList.toggle("minimized", hidden);
@@ -122,6 +131,7 @@ const actions = {
   minimize: () => minimize(true),
   task: () => minimize(!messenger.hidden),
   maximize() {
+    if (isPhone()) return;
     const full = messenger.classList.toggle("maximized");
     const button = document.querySelector("#maximize");
     button.title = full ? "Restore size" : "Maximize";
@@ -131,7 +141,15 @@ const actions = {
   close() {
     if (inRoom) {
       info.dataset.leaving = "yes";
-      showInfo("Going AFK?", "Close Messenger and leave this room?\nMinimize instead to stay connected.", "Leave room");
+      showInfo(
+        "Going AFK?",
+        isPhone()
+          ? "Leave this room and go back home?"
+          : "Close Messenger and leave this room?\nMinimize instead to stay connected.",
+        "Leave room",
+      );
+    } else if (isPhone()) {
+      show(homeView);
     } else {
       show(homeView);
       minimize(true);

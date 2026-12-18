@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Buzz! Messenger</string>
+    <string name="pick_photo">Pick a photo</string>
+    <string name="no_file_app">No app found to pick a photo.</string>
+</resources>

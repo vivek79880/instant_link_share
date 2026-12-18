@@ -6,3 +6,11 @@ browser-check/
 __pycache__/
 .DS_Store
 _test_chat.py
+
+# Android build output
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/*.iml
+android-app/.idea/

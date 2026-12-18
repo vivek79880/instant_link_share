@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BuzzMessenger" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#6135b3</item>
+        <item name="colorPrimaryDark">#442076</item>
+        <item name="android:statusBarColor">#442076</item>
+        <item name="android:navigationBarColor">#442076</item>
+        <item name="android:windowBackground">#6135b3</item>
+    </style>
+</resources>

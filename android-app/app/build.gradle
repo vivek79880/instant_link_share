@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+def chatUrl = (findProperty('CHAT_URL') ?: 'https://instant-link-share.onrender.com').toString()
+
+android {
+    namespace 'com.buzz.messenger'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.buzz.messenger'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'CHAT_URL', "\"${chatUrl.replace('\"', '\\\"')}\""
+        resValue 'string', 'chat_url', chatUrl
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

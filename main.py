@@ -379,6 +379,7 @@ async def run_command(code: str, websocket: WebSocket, name: str, text: str, boo
         return
     if cmd == "/shake":
         await manager.broadcast(code, {"type": "shake"})
+        await say_system(code, f"{name} shook the room", boom)
         return
     if cmd == "/party":
         await manager.broadcast(code, {"type": "party"})

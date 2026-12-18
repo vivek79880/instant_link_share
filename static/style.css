@@ -457,42 +457,153 @@ dialog::backdrop { background: #17073568; }
 @keyframes bob { 50% { transform: translateY(-4px) rotate(4deg); } }
 @keyframes float-up { to { transform: translateY(-260px); opacity: 0; } }
 @keyframes room-shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-7px); }
-  40% { transform: translateX(7px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(5px); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
+  15% { transform: translate3d(-22px, 10px, 0) rotate(-1.2deg); }
+  30% { transform: translate3d(20px, -12px, 0) rotate(1.2deg); }
+  45% { transform: translate3d(-18px, 8px, 0) rotate(-0.8deg); }
+  60% { transform: translate3d(16px, -8px, 0) rotate(0.8deg); }
+  75% { transform: translate3d(-10px, 5px, 0) rotate(-0.4deg); }
+  90% { transform: translate3d(6px, -3px, 0) rotate(0.2deg); }
 }
-#desktop.shake-room { animation: room-shake .4s linear 5 !important; }
 @media (max-aspect-ratio: 4/3) { #desktop::before { background-size: cover; } }
 @media (max-width: 920px) {
   #desktop:has(#messenger:not([hidden])) .shortcuts { display: none; }
 }
-@media (max-width: 540px) {
-  #desktop { padding: max(8px, env(safe-area-inset-top)) 7px 8px; }
-  .panel { padding: 22px 6%; }
-  .banner.compact { padding: 22px 6%; gap: 11px; }
-  .menubar button { padding: 8px 6px; }
-  .titlebar button { width: 29px; height: 28px; }
-  .titlebar strong { font-size: 14px; }
-  .titlebar img { width: 18px; }
-  .online { margin-right: 3px; }
-  #start { padding: 0 12px 0 7px; font-size: 19px; gap: 4px; }
-  #task { margin-left: 6px; padding: 0 5px; font-size: 12px; gap: 4px; }
-  .tray { padding: 0 6px; gap: 3px; font-size: 12px; }
-  .chat-bar { gap: 6px; font-size: 13px; }
-  .chat-bar strong { font-size: 16px; }
-  #messenger.chatting { height: 100%; }
-  .toolbar button, .photo-btn { min-height: 41px; }
+
+/* Phone layout: one full-screen messenger, big taps, soft keyboard friendly. */
+@media (max-width: 720px) {
+  :root { --bar: 0px; }
+  body { background: #4a2a8f; overscroll-behavior: none; }
+  .shortcuts, .taskbar { display: none; }
+  #desktop {
+    height: 100dvh;
+    padding: 0;
+  }
+  #desktop::before {
+    background-size: cover;
+    filter: brightness(.92) saturate(1.05);
+  }
+  #messenger,
+  #messenger.chatting,
+  #messenger.maximized {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .titlebar {
+    margin: 0;
+    border-radius: 0;
+    padding-top: max(8px, env(safe-area-inset-top));
+    min-height: calc(44px + env(safe-area-inset-top));
+  }
+  .titlebar [data-action=minimize],
+  .titlebar [data-action=maximize] { display: none; }
+  .titlebar button.close {
+    width: 36px;
+    height: 32px;
+    font-size: 22px;
+  }
+  .menubar { padding: 4px 8px; gap: 2px; }
+  .menubar button { padding: 10px 10px; min-height: 40px; }
+  .online { font-size: 12px; margin-right: 4px; }
+  .screen { flex: 1; min-height: 0; overflow: auto; }
+  .panel { padding: 18px 5%; gap: 12px; }
+  .banner { padding: 22px 5% 10px; }
+  .banner.compact { padding: 18px 5%; gap: 12px; }
+  .home-actions .btn { min-height: 48px; font-size: 17px; }
+  .form-actions .btn { min-height: 46px; }
+  .code { font-size: 22px; letter-spacing: .1em; min-height: 48px; }
+  #chat { min-height: 0; }
+  .chat-bar {
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .chat-bar .btn { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+  .chat-bar strong { font-size: 17px; }
+  #messages {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    padding: 10px 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bubble { max-width: 92%; font-size: 16px; padding: 9px 12px; }
+  .bubble img { width: min(280px, 78vw); }
+  #messenger.chatting .menubar,
+  #messenger.chatting .statusbar { display: none; }
+  #send-form {
+    flex-shrink: 0;
+    border-top: 1px solid #aaa0c4;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    background: linear-gradient(white, #ece9fa);
+  }
+  .toolbar {
+    gap: 2px;
+    padding: 6px 6px 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .toolbar button, .photo-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 8px;
+    flex-shrink: 0;
+  }
+  .photo-label { display: none; }
+  .reactions { margin-left: 4px; gap: 0; }
+  .reactions button { font-size: 22px; min-width: 40px; }
+  .composer {
+    padding: 6px 8px 8px;
+    gap: 6px;
+    align-items: center;
+  }
+  .composer input {
+    min-height: 44px;
+    font-size: 16px;
+    border-radius: 20px;
+    padding: 10px 14px;
+  }
+  #boom-btn, .composer .primary {
+    min-height: 44px;
+    min-width: 52px;
+    border-radius: 20px;
+  }
+  .composer .primary { padding-inline: 16px; font-size: 15px; }
+  #emoji-picker {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: min(42dvh, 360px);
+    border-radius: 12px 12px 0 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  #categories button, #emoji-grid button { min-height: 44px; }
+  .statusbar {
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  dialog { width: min(100vw - 20px, 400px); }
+  #upload-prompt { width: min(320px, 88vw); }
 }
-@media (max-width: 365px) {
-  #task img, .online::before { display: none; }
-  #task { width: auto; }
-  .statusbar, .online { font-size: 11px; }
-  .btn { padding: 7px 10px; }
-  .code { font-size: 20px; }
+
+@media (max-width: 380px) {
+  .code { font-size: 19px; letter-spacing: .08em; }
+  #buzz-btn { font-size: 15px; padding-inline: 6px; }
+  .composer .primary { padding-inline: 12px; }
 }
-@media (max-height: 540px) {
+
+@media (max-height: 540px) and (min-width: 721px) {
   #desktop { padding-block: 0; }
   #desktop:has(.chatting:not([hidden])) { height: 100dvh; }
   body:has(.chatting:not([hidden])) .taskbar { display: none; }
@@ -505,3 +616,5 @@ dialog::backdrop { background: #17073568; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
 }
+/* After the reduced-motion rule so a typed /shake still moves the screen. */
+#desktop.shake-room { animation: room-shake .25s linear 8 !important; }

@@ -1,0 +1,18 @@
+{
+  "name": "Buzz! Messenger",
+  "short_name": "Buzz!",
+  "description": "Chat like it’s 2005. Create a room, share the code, annoy responsibly.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#5a9af6",
+  "theme_color": "#6135b3",
+  "icons": [
+    {
+      "src": "/buddy.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

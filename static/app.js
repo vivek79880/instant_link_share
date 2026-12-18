@@ -796,6 +796,17 @@ document.querySelector("#leave-btn").addEventListener("click", () => {
   }
 });
 
+// Keep the latest line above the phone keyboard.
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", () => {
+    if (inRoom && document.activeElement === messageInput) scrollDown();
+  });
+}
+messageInput.addEventListener("focus", () => {
+  if (!window.matchMedia("(max-width: 720px)").matches) return;
+  setTimeout(scrollDown, 120);
+});
+
 window.addEventListener("pagehide", () => {
   if (leaving || !socket || socket.readyState !== WebSocket.OPEN) return;
   socket.send(JSON.stringify({ type: "clear" }));
